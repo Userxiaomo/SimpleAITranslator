@@ -1,0 +1,9 @@
+services:
+  simple-ai-translator:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: simple-ai-translator
+    ports:
+      - "8080:8080"
+    restart: unless-stopped

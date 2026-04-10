@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simple AI Translator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="min-h-screen bg-slate-100 text-slate-900">
+  <div class="min-h-screen flex items-center justify-center p-4">
+    <div class="w-full max-w-3xl rounded-2xl bg-white p-6 shadow-lg md:p-8">
+      <div class="space-y-6">
+        <div class="text-center">
+          <h1 class="text-3xl font-bold tracking-tight">Simple AI Translator</h1>
+          <p class="mt-2 text-sm text-slate-500">Minimal AI-powered translation tool</p>
+        </div>
+
+        <div class="space-y-2">
+          <label for="targetLanguage" class="block text-sm font-medium">Target Language</label>
+          <select id="targetLanguage" class="w-full rounded-xl border border-slate-300 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="Chinese">中文</option>
+            <option value="English">英文</option>
+            <option value="Japanese">日语</option>
+            <option value="French">法语</option>
+            <option value="Spanish">西班牙语</option>
+          </select>
+        </div>
+
+        <div class="space-y-2">
+          <label for="sourceText" class="block text-sm font-medium">Source Text</label>
+          <textarea id="sourceText" rows="8" placeholder="Enter text to translate..." class="w-full resize-y rounded-xl border border-slate-300 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+        </div>
+
+        <div class="flex justify-center">
+          <button id="translateBtn" class="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-6 py-3 font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60">
+            <span id="btnText">Translate</span>
+            <span id="btnLoading" class="hidden">Translating...</span>
+          </button>
+        </div>
+
+        <div id="errorBox" class="hidden rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"></div>
+
+        <div class="space-y-2">
+          <label for="translatedText" class="block text-sm font-medium">Translated Result</label>
+          <textarea id="translatedText" rows="8" readonly placeholder="Translation result will appear here..." class="w-full resize-y rounded-xl border border-slate-300 bg-slate-50 px-4 py-3 focus:outline-none"></textarea>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const targetLanguageEl = document.getElementById("targetLanguage");
+    const sourceTextEl = document.getElementById("sourceText");
+    const translatedTextEl = document.getElementById("translatedText");
+    const translateBtnEl = document.getElementById("translateBtn");
+    const btnTextEl = document.getElementById("btnText");
+    const btnLoadingEl = document.getElementById("btnLoading");
+    const errorBoxEl = document.getElementById("errorBox");
+
+    function setLoading(isLoading) {
+      translateBtnEl.disabled = isLoading;
+      btnTextEl.classList.toggle("hidden", isLoading);
+      btnLoadingEl.classList.toggle("hidden", !isLoading);
+    }
+
+    function showError(message) {
+      errorBoxEl.textContent = message;
+      errorBoxEl.classList.remove("hidden");
+    }
+
+    function clearError() {
+      errorBoxEl.textContent = "";
+      errorBoxEl.classList.add("hidden");
+    }
+
+    async function translate() {
+      const text = sourceTextEl.value.trim();
+      const targetLanguage = targetLanguageEl.value;
+
+      clearError();
+      translatedTextEl.value = "";
+
+      if (!text) {
+        showError("Please enter text to translate.");
+        return;
+      }
+
+      setLoading(true);
+
+      try {
+        const response = await fetch("/api/translate", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({ text, targetLanguage })
+        });
+
+        const data = await response.json().catch(() => ({}));
+
+        if (!response.ok) {
+          throw new Error(data?.detail || data?.error || "Translation failed.");
+        }
+
+        translatedTextEl.value = data.translatedText || "";
+      } catch (error) {
+        showError(error.message || "Unexpected error occurred.");
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    translateBtnEl.addEventListener("click", translate);
+
+    sourceTextEl.addEventListener("keydown", (event) => {
+      if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+        translate();
+      }
+    });
+  </script>
+</body>
+</html>
